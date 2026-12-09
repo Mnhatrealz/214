@@ -3,18 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Shield XYZ — Spatial Sensitivity Studio</title>
+  <title>Shield XYZ</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- Ambient spatial mesh -->
   <div class="bg-mesh" aria-hidden="true">
     <span class="bg-orb orb-a"></span>
     <span class="bg-orb orb-b"></span>
-    <span class="bg-orb orb-c"></span>
   </div>
 
-  <!-- Top Floating Bar -->
+  <!-- Top Compact HUD -->
   <header class="top-hud">
     <div class="brand-cluster">
       <div class="brand-badge" aria-hidden="true">
@@ -27,8 +25,7 @@
             </linearGradient>
           </defs>
           <path d="M256 64L410 120V236C410 340 342 414 256 448C170 414 102 340 102 236V120L256 64Z" fill="url(#shieldBrandGrad)" fill-opacity="0.24" stroke="url(#shieldBrandGrad)" stroke-width="22" stroke-linejoin="round"/>
-          <circle cx="256" cy="246" r="64" stroke="#FFFFFF" stroke-opacity="0.88" stroke-width="14" stroke-dasharray="24 14"/>
-          <path d="M192 314C218 296 238 264 256 246C274 228 296 184 322 162" stroke="#34D399" stroke-width="20" stroke-linecap="round"/>
+          <path d="M192 314C218 296 238 264 256 246C274 228 296 184 322 162" stroke="#34D399" stroke-width="22" stroke-linecap="round"/>
           <circle cx="256" cy="246" r="18" fill="#34D399"/>
         </svg>
       </div>
@@ -39,7 +36,7 @@
     </div>
 
     <div class="hud-actions">
-      <button type="button" class="hud-pill" id="shizukuChipBtn" aria-label="Trạng thái Shizuku">
+      <button type="button" class="hud-pill" id="shizukuChipBtn" aria-label="Cài đặt Shizuku">
         <span class="pulse-dot" id="shizukuDot" aria-hidden="true"></span>
         <span id="shizukuBadgeText">Shizuku</span>
       </button>
@@ -54,100 +51,113 @@
     </div>
   </header>
 
-  <!-- Floating Glass Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- Main Viewport Stage -->
-  <main class="viewport" id="viewport">
+  <main class="viewport">
 
-    <!-- ==================== VIEW 1: STUDIO (ENGINE COCKPIT) ==================== -->
-    <section class="view is-active" data-view="studio" role="tabpanel" aria-labelledby="dock-studio">
-      <!-- Reactor Hero Module -->
-      <div class="panel reactor-card" id="reactorCard">
-        <div class="reactor-head">
-          <span class="badge-tag" id="engineStateBadge">STANDBY</span>
-          <span class="reactor-sub">Kernel Touch Pipeline · /dev/input</span>
-        </div>
+    <!-- ==================== VIEW 1: STUDIO ==================== -->
+    <section class="view" data-view="studio" role="tabpanel" aria-labelledby="dock-studio">
+      <!-- Compact Split Hero Card -->
+      <div class="panel hero-compact" id="reactorCard">
+        <button type="button" class="power-orb" id="enginePowerBtn" aria-pressed="false">
+          <span class="power-spin" aria-hidden="true"></span>
+          <svg class="power-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+            <line x1="12" y1="2" x2="12" y2="12"/>
+          </svg>
+          <span class="power-text" id="enginePowerLabel">BẬT</span>
+        </button>
 
-        <div class="reactor-core-wrap">
-          <div class="reactor-ring ring-outer" aria-hidden="true"></div>
-          <div class="reactor-ring ring-inner" aria-hidden="true"></div>
-          <button type="button" class="reactor-trigger" id="enginePowerBtn" aria-pressed="false">
-            <span class="reactor-spinner" aria-hidden="true"></span>
-            <svg class="reactor-power-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
-              <line x1="12" y1="2" x2="12" y2="12"/>
-            </svg>
-            <span class="reactor-label" id="enginePowerLabel">KÍCH HOẠT</span>
-            <span class="reactor-hint" id="enginePowerHint">Nhấn để bật Shield NDK</span>
-          </button>
-        </div>
-
-        <div class="matrix-trio">
-          <div class="matrix-cell">
-            <span class="matrix-k">Trục X (Đầm)</span>
-            <strong class="matrix-v" id="heroValX">2.4x</strong>
+        <div class="hero-stats">
+          <div class="hero-status-row">
+            <span class="badge-tag" id="engineStateBadge">STANDBY</span>
+            <span class="hero-sub" id="enginePowerHint">Chạm nút tròn để chạy nền</span>
           </div>
-          <div class="matrix-cell accent">
-            <span class="matrix-k">Đỉnh Y (Headshot)</span>
-            <strong class="matrix-v" id="heroValYPeak">12.5x</strong>
-          </div>
-          <div class="matrix-cell">
-            <span class="matrix-k">Aim Safe</span>
-            <strong class="matrix-v" id="heroValAimSafe">+22%</strong>
+          <div class="matrix-trio">
+            <div class="matrix-cell">
+              <span class="matrix-k">Trục X</span>
+              <strong class="matrix-v" id="heroValX">2.4x</strong>
+            </div>
+            <div class="matrix-cell accent">
+              <span class="matrix-k">Đỉnh Y</span>
+              <strong class="matrix-v" id="heroValYPeak">12.5x</strong>
+            </div>
+            <div class="matrix-cell">
+              <span class="matrix-k">Aim Safe</span>
+              <strong class="matrix-v" id="heroValAimSafe">+22%</strong>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Axis Sensitivity Mixer -->
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Bộ trộn độ nhạy X / Y</h2>
-            <p>Điều chỉnh từng trục độc lập hoặc bấm +/- tinh chỉnh 0.1x</p>
-          </div>
-          <span class="pill-tag">Dual-Stage</span>
-        </div>
-        <div class="fader-list" id="faderList"></div>
-      </div>
+      <!-- Quick Weapon Strip -->
+      <div class="quick-presets" id="quickPresetBar" role="group" aria-label="Chọn nhanh cấu hình súng"></div>
 
-      <!-- Core Engine Switches -->
+      <!-- Core Sensitivity Panel -->
       <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Mô-đun xử lý cảm ứng</h2>
-            <p>Khắc phục kẹt mép &amp; rung tâm khi độ nhạy cao</p>
+        <div class="fader-list" id="coreFaderList"></div>
+
+        <div class="toggle-stack compact-top" id="coreToggles"></div>
+
+        <details class="adv-drawer">
+          <summary>
+            <span>Tinh chỉnh nâng cao (Flick &amp; Lọc rung)</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="adv-body">
+            <div class="fader-list" id="advFaderList"></div>
+            <div class="toggle-stack compact-top" id="advToggles"></div>
           </div>
-        </div>
-        <div class="toggle-stack" id="engineToggles"></div>
+        </details>
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: FREE FIRE ==================== -->
+    <!-- ==================== VIEW 2: FREE FIRE & SYSTEM ==================== -->
     <section class="view" data-view="freefire" role="tabpanel" aria-labelledby="dock-freefire" hidden>
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>Preset Vũ Khí Free Fire</h2>
-            <p>Tỷ lệ X/Y &amp; đường cong flick được cân chỉnh riêng</p>
+            <h2>Tối ưu Free Fire</h2>
+            <p>Game Mode Performance &amp; tự kích hoạt theo game</p>
           </div>
           <span class="pill-tag" id="ffActiveBadge">Shotgun</span>
-        </div>
-        <div class="weapon-grid" id="weaponGrid"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Tối ưu hệ thống Free Fire</h2>
-            <p>Áp dụng cho cả Free Fire thường &amp; Free Fire MAX</p>
-          </div>
         </div>
         <div class="toggle-stack" id="ffToggles"></div>
         <button type="button" class="primary-cta" id="launchFreeFireBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>Áp dụng Tối ưu &amp; Khởi chạy Free Fire</span>
+          <span>Áp dụng Tối ưu &amp; Mở Free Fire</span>
         </button>
+      </div>
+
+      <!-- Merged Compact System & Shizuku Panel -->
+      <div class="panel" id="systemPanel">
+        <div class="panel-head">
+          <div>
+            <h2>Kết nối Shizuku</h2>
+            <p>Dịch vụ NDK `/dev/input` không cần root</p>
+          </div>
+          <span class="pill-tag" id="setupStatusTag">Kiểm tra</span>
+        </div>
+
+        <div class="status-chips">
+          <div class="stat-chip" id="pipeShizuku">
+            <small>Shizuku</small>
+            <b id="pipeShizukuState">Chưa cấp</b>
+          </div>
+          <div class="stat-chip" id="pipeService">
+            <small>Engine NDK</small>
+            <b id="pipeServiceState">Dừng</b>
+          </div>
+          <div class="stat-chip" id="pipeFreeFire">
+            <small>Free Fire</small>
+            <b id="pipeFfState">...</b>
+          </div>
+        </div>
+
+        <div class="setup-secondary">
+          <button type="button" class="primary-cta no-margin" id="grantShizukuBtn">Cấp Shizuku</button>
+          <button type="button" class="ghost-btn" id="factoryResetBtn">Đặt mặc định</button>
+        </div>
       </div>
     </section>
 
@@ -156,16 +166,33 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>Biểu đồ đáp ứng Flick Curve</h2>
-            <p>Đường cong gia tốc theo vận tốc vuốt ngón tay</p>
+            <h2>Aim Lab — Test cảm ứng</h2>
+            <p>Vuốt thử để xem đường cong Flick, Aim Safe &amp; Re-Anchor</p>
           </div>
-          <span class="pill-tag" id="curvePeakLabel">Max 12.5x</span>
+          <button type="button" class="ghost-btn" id="clearLabBtn">Xóa vệt</button>
         </div>
-        <div class="curve-box">
-          <svg id="curvePlotSvg" viewBox="0 0 340 128" preserveAspectRatio="none" aria-label="Biểu đồ đường cong độ nhạy">
+
+        <div class="sandbox-wrap">
+          <canvas id="sandboxCanvas"></canvas>
+        </div>
+
+        <div class="sandbox-legend">
+          <span><i class="dot-raw"></i>Gốc</span>
+          <span><i class="dot-out"></i>Shield XYZ</span>
+          <span class="reanchor-counter" id="reanchorBadge">Re-Anchor: 0</span>
+        </div>
+
+        <div class="matrix-trio compact-top">
+          <div class="matrix-cell"><span class="matrix-k">Vận tốc</span><strong class="matrix-v" id="labVel">0.0 px/ms</strong></div>
+          <div class="matrix-cell accent"><span class="matrix-k">Boost</span><strong class="matrix-v" id="labBoost">1.00x</strong></div>
+          <div class="matrix-cell"><span class="matrix-k">Đỉnh Y</span><strong class="matrix-v" id="curvePeakLabel">12.5x</strong></div>
+        </div>
+
+        <div class="curve-mini">
+          <svg id="curvePlotSvg" viewBox="0 0 340 76" preserveAspectRatio="none" aria-label="Đường cong đáp ứng">
             <defs>
               <linearGradient id="curveAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34"/>
+                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30"/>
                 <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.0"/>
               </linearGradient>
               <linearGradient id="curveStrokeGrad" x1="0" y1="0" x2="1" y2="0">
@@ -174,123 +201,20 @@
                 <stop offset="100%" stop-color="#34D399"/>
               </linearGradient>
             </defs>
-            <g class="curve-grid"></g>
             <path id="curveAreaPath" fill="url(#curveAreaGrad)"/>
-            <path id="curveLinePath" fill="none" stroke="url(#curveStrokeGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle id="curvePeakDot" r="5" fill="#34D399" stroke="#0B1120" stroke-width="2"/>
+            <path id="curveLinePath" fill="none" stroke="url(#curveStrokeGrad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle id="curvePeakDot" r="4" fill="#34D399"/>
           </svg>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Sân thử cảm ứng trực tiếp</h2>
-            <p>Vuốt thử để thấy quỹ đạo sau One-Euro &amp; Re-Anchor</p>
-          </div>
-          <button type="button" class="ghost-btn" id="clearLabBtn">Làm sạch</button>
-        </div>
-        <div class="sandbox-wrap">
-          <canvas id="sandboxCanvas"></canvas>
-        </div>
-        <div class="sandbox-legend">
-          <span><i class="dot-raw"></i>Ngón tay gốc</span>
-          <span><i class="dot-out"></i>Shield XYZ Output</span>
-          <span class="reanchor-counter" id="reanchorBadge">Re-Anchor: 0</span>
-        </div>
-        <div class="telemetry-4">
-          <div class="tele-item"><small>Vận tốc</small><b id="labVel">0.00 px/ms</b></div>
-          <div class="tele-item"><small>Boost Flick</small><b id="labBoost">1.00x</b></div>
-          <div class="tele-item"><small>Tần số lọc</small><b id="labFreq">Chờ</b></div>
-          <div class="tele-item"><small>Tọa độ Output</small><b id="labCoord">0, 0</b></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 4: SETUP ==================== -->
-    <section class="view" data-view="setup" role="tabpanel" aria-labelledby="dock-setup" hidden>
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Chuỗi sẵn sàng hệ thống</h2>
-            <p>Không cần root — chạy qua dịch vụ Shell của Shizuku</p>
-          </div>
-          <span class="pill-tag" id="setupStatusTag">Kiểm tra</span>
-        </div>
-
-        <div class="pipeline-list">
-          <div class="pipe-step" id="pipeShizuku">
-            <div class="pipe-num">01</div>
-            <div class="pipe-body">
-              <strong>Quyền Shizuku Binder</strong>
-              <small id="pipeShizukuSub">Chưa phát hiện hoặc chưa cấp quyền</small>
-            </div>
-            <span class="pipe-state" id="pipeShizukuState">Chờ</span>
-          </div>
-          <div class="pipe-step" id="pipeService">
-            <div class="pipe-num">02</div>
-            <div class="pipe-body">
-              <strong>TouchEngine UserService (NDK)</strong>
-              <small id="pipeServiceSub">Dịch vụ xử lý `/dev/input` chạy nền</small>
-            </div>
-            <span class="pipe-state" id="pipeServiceState">Dừng</span>
-          </div>
-          <div class="pipe-step" id="pipeFreeFire">
-            <div class="pipe-num">03</div>
-            <div class="pipe-body">
-              <strong>Gói game Free Fire</strong>
-              <small id="pipeFfSub">Tìm `com.dts.freefireth` / `freefiremax`</small>
-            </div>
-            <span class="pipe-state" id="pipeFfState">...</span>
-          </div>
-        </div>
-
-        <div class="setup-actions">
-          <button type="button" class="primary-cta" id="grantShizukuBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-            <span>Cấp quyền Shizuku</span>
-          </button>
-          <div class="setup-secondary">
-            <button type="button" class="ghost-btn" id="copyConfigBtn">Sao chép JSON</button>
-            <button type="button" class="ghost-btn" id="factoryResetBtn">Mặc định</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Kiến trúc Shield XYZ v2.0</h2>
-            <p>Mã nguồn mở sạch, không quảng cáo, không dialog chắn màn hình</p>
-          </div>
-        </div>
-        <div class="arch-notes">
-          <div class="arch-row">
-            <span class="arch-dot"></span>
-            <div><strong>Edge Re-Anchor</strong>: Tự động đặt lại điểm neo ảo khi chạm mép màn hình, cho phép kéo xoay liên tục.</div>
-          </div>
-          <div class="arch-row">
-            <span class="arch-dot"></span>
-            <div><strong>One-Euro Filter</strong>: Giảm tần số cắt lúc nhích chậm để khử rung, mở băng thông tối đa lúc vẩy nhanh.</div>
-          </div>
-          <div class="arch-row">
-            <span class="arch-dot"></span>
-            <div><strong>Tối ưu X/Y độc lập</strong>: Giữ độ đầm trục ngang khi tăng cao hệ số kéo đầu theo trục dọc.</div>
-          </div>
-          <div class="arch-row">
-            <span class="arch-dot"></span>
-            <div><strong>Aim Safe (Upward Lift)</strong>: Chỉ cộng thêm lực kéo lên nhẹ khi ngón tay di chuyển thật, không tự tạo chuyển động khi tay đứng yên.</div>
-          </div>
         </div>
       </div>
     </section>
 
   </main>
 
-  <!-- Floating Bottom Glass Dock -->
+  <!-- Streamlined 3-Tab Floating Dock -->
   <nav class="bottom-dock" aria-label="Điều hướng chính">
     <div class="dock-track" role="tablist">
-      <span class="dock-indicator" id="dockIndicator" aria-hidden="true"></span>
+      <span class="dock-indicator" aria-hidden="true"></span>
       <button type="button" class="dock-btn is-selected" role="tab" aria-selected="true" data-target="studio" id="dock-studio">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         <span>Studio</span>
@@ -302,10 +226,6 @@
       <button type="button" class="dock-btn" role="tab" aria-selected="false" data-target="lab" id="dock-lab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
         <span>Aim Lab</span>
-      </button>
-      <button type="button" class="dock-btn" role="tab" aria-selected="false" data-target="setup" id="dock-setup">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-        <span>Hệ thống</span>
       </button>
     </div>
   </nav>

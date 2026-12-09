@@ -1,73 +1,17 @@
-/* Shield XYZ Spatial UI Runtime — 100% Fresh Architecture */
+/* Shield XYZ Streamlined UI Runtime */
 (function () {
   'use strict';
 
   var bridge = window.ShieldBridge || null;
-  var reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var isReducedMotion = reducedMotionQuery.matches;
-  reducedMotionQuery.addEventListener('change', function (e) { isReducedMotion = e.matches; });
+  var rmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var isReducedMotion = rmQuery.matches;
+  rmQuery.addEventListener('change', function (e) { isReducedMotion = e.matches; });
 
   var WEAPONS = [
-    {
-      id: 'shotgun',
-      cat: 'One-Tap',
-      name: 'M1887 / Shotgun',
-      sensX: 2.4,
-      sensY: 4.8,
-      flickBoost: 2.6,
-      smooth: 35,
-      oneEuro: true,
-      edgeReanchor: true,
-      headshotCurve: true,
-      aimSafe: true,
-      aimSafeLevel: 22,
-      icon: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>'
-    },
-    {
-      id: 'smg',
-      cat: 'Cận chiến',
-      name: 'MP40 / UMP',
-      sensX: 2.1,
-      sensY: 3.9,
-      flickBoost: 2.2,
-      smooth: 42,
-      oneEuro: true,
-      edgeReanchor: true,
-      headshotCurve: true,
-      aimSafe: true,
-      aimSafeLevel: 18,
-      icon: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'
-    },
-    {
-      id: 'ar',
-      cat: 'Sấy tâm',
-      name: 'SCAR / AK47',
-      sensX: 1.7,
-      sensY: 3.1,
-      flickBoost: 1.7,
-      smooth: 58,
-      oneEuro: true,
-      edgeReanchor: true,
-      headshotCurve: true,
-      aimSafe: true,
-      aimSafeLevel: 12,
-      icon: '<path d="M3 12h4l3-7 4 14 3-7h4"/>'
-    },
-    {
-      id: 'sniper',
-      cat: 'Bám đầu',
-      name: 'AWM / Woodpecker',
-      sensX: 1.3,
-      sensY: 2.2,
-      flickBoost: 1.4,
-      smooth: 72,
-      oneEuro: true,
-      edgeReanchor: false,
-      headshotCurve: false,
-      aimSafe: false,
-      aimSafeLevel: 8,
-      icon: '<path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="5"/>'
-    }
+    { id: 'shotgun', short: 'M1887', cat: 'One-Tap',  name: 'M1887 / Shotgun',  sensX: 2.4, sensY: 4.8, flickBoost: 2.6, smooth: 35, oneEuro: true, edgeReanchor: true,  headshotCurve: true,  aimSafe: true,  aimSafeLevel: 22 },
+    { id: 'smg',     short: 'MP40',  cat: 'Cận chiến', name: 'MP40 / UMP',       sensX: 2.1, sensY: 3.9, flickBoost: 2.2, smooth: 42, oneEuro: true, edgeReanchor: true,  headshotCurve: true,  aimSafe: true,  aimSafeLevel: 18 },
+    { id: 'ar',      short: 'SCAR',  cat: 'Sấy tâm',  name: 'SCAR / AK47',      sensX: 1.7, sensY: 3.1, flickBoost: 1.7, smooth: 58, oneEuro: true, edgeReanchor: true,  headshotCurve: true,  aimSafe: true,  aimSafeLevel: 12 },
+    { id: 'sniper',  short: 'AWM',   cat: 'Bám đầu',  name: 'AWM / Woodpecker', sensX: 1.3, sensY: 2.2, flickBoost: 1.4, smooth: 72, oneEuro: true, edgeReanchor: false, headshotCurve: false, aimSafe: false, aimSafeLevel: 8  }
   ];
 
   var state = {
@@ -90,12 +34,11 @@
     ffInstalled: false
   };
 
-  /* Pause background loops when hidden */
-  function syncPageVisibility() {
+  function syncVisibility() {
     document.body.classList.toggle('is-hidden', document.visibilityState === 'hidden');
   }
-  document.addEventListener('visibilitychange', syncPageVisibility);
-  syncPageVisibility();
+  document.addEventListener('visibilitychange', syncVisibility);
+  syncVisibility();
 
   function loadState() {
     try {
@@ -103,9 +46,7 @@
       if (saved) Object.assign(state, JSON.parse(saved));
     } catch (_) {}
     if (bridge && typeof bridge.getConfigJson === 'function') {
-      try {
-        Object.assign(state, JSON.parse(bridge.getConfigJson()));
-      } catch (_) {}
+      try { Object.assign(state, JSON.parse(bridge.getConfigJson())); } catch (_) {}
     }
   }
 
@@ -116,67 +57,61 @@
       bridge.updateConfig(payload);
     }
     refreshHeroReadouts();
-    drawResponseCurve();
+    drawMiniCurve();
   }
 
-  /* ==================== Toast Notifications ==================== */
+  /* ==================== Toast ==================== */
   var toastStack = document.getElementById('toastStack');
   function pushToast(text) {
-    while (toastStack.children.length >= 2) {
-      toastStack.firstElementChild.remove();
-    }
+    while (toastStack.children.length >= 2) toastStack.firstElementChild.remove();
     var card = document.createElement('div');
     card.className = 'toast-item';
     card.setAttribute('role', 'status');
     card.innerHTML =
       '<span class="toast-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>' +
       '<span class="toast-msg"></span>' +
-      '<button type="button" class="toast-close" aria-label="Đóng thông báo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+      '<button type="button" class="toast-close" aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
       '<span class="toast-bar" aria-hidden="true"></span>';
     card.querySelector('.toast-msg').textContent = text;
     var timer = 0;
-    function closeToast() {
-      clearTimeout(timer);
-      card.remove();
-    }
-    card.querySelector('.toast-close').addEventListener('click', closeToast);
+    function close() { clearTimeout(timer); card.remove(); }
+    card.querySelector('.toast-close').addEventListener('click', close);
     toastStack.appendChild(card);
-    timer = setTimeout(closeToast, 3000);
+    timer = setTimeout(close, 2800);
   }
 
-  /* ==================== Theme Switcher ==================== */
+  /* ==================== Theme ==================== */
   document.getElementById('themeSwitchBtn').addEventListener('click', function () {
     var root = document.documentElement;
-    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
+    root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   });
 
-  /* ==================== Bottom Glass Dock Navigation ==================== */
+  /* ==================== 3-Tab Navigation ==================== */
   var dockTrack = document.querySelector('.dock-track');
   var dockButtons = Array.prototype.slice.call(document.querySelectorAll('.dock-btn'));
   var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
-  var activeViewIdx = 0;
-  var switchTimer = 0;
+  var activeIdx = 0;
+  var navTimer = 0;
 
   function navigateTo(index, focusBtn) {
-    if (index === activeViewIdx) return;
-    var direction = index > activeViewIdx ? 1 : -1;
-    var oldView = views[activeViewIdx];
-    var newView = views[index];
-    activeViewIdx = index;
+    if (index === activeIdx) return;
+    var dir = index > activeIdx ? 1 : -1;
+    var prev = views[activeIdx];
+    var next = views[index];
+    activeIdx = index;
 
     dockTrack.style.setProperty('--dock-idx', String(index));
-    dockButtons.forEach(function (btn, i) {
-      var selected = i === index;
-      btn.classList.toggle('is-selected', selected);
-      btn.setAttribute('aria-selected', String(selected));
-      btn.tabIndex = selected ? 0 : -1;
+    dockButtons.forEach(function (b, i) {
+      var sel = i === index;
+      b.classList.toggle('is-selected', sel);
+      b.setAttribute('aria-selected', String(sel));
+      b.tabIndex = sel ? 0 : -1;
     });
     if (focusBtn) dockButtons[index].focus();
 
-    clearTimeout(switchTimer);
+    clearTimeout(navTimer);
     views.forEach(function (v) {
-      if (v !== oldView && v !== newView) {
+      if (v !== prev && v !== next) {
         v.hidden = true;
         v.inert = true;
         v.classList.remove('is-entering', 'is-leaving');
@@ -184,37 +119,29 @@
     });
 
     if (isReducedMotion) {
-      oldView.hidden = true;
-      oldView.inert = true;
-      newView.hidden = false;
-      newView.inert = false;
-      if (newView.dataset.view === 'lab') {
-        resizeSandbox();
-        drawResponseCurve();
-      }
+      prev.hidden = true; prev.inert = true;
+      next.hidden = false; next.inert = false;
+      if (next.dataset.view === 'lab') { resizeSandbox(); drawMiniCurve(); }
       return;
     }
 
-    oldView.inert = true;
-    oldView.style.setProperty('--leave-x', (-direction * 14) + 'px');
-    oldView.classList.add('is-leaving');
+    prev.inert = true;
+    prev.style.setProperty('--leave-x', (-dir * 12) + 'px');
+    prev.classList.add('is-leaving');
 
-    newView.hidden = false;
-    newView.inert = false;
-    newView.style.setProperty('--dir-x', (direction * 14) + 'px');
-    newView.classList.add('is-entering');
-    void newView.offsetWidth;
-    newView.classList.remove('is-entering');
+    next.hidden = false;
+    next.inert = false;
+    next.style.setProperty('--dir-x', (dir * 12) + 'px');
+    next.classList.add('is-entering');
+    void next.offsetWidth;
+    next.classList.remove('is-entering');
 
-    if (newView.dataset.view === 'lab') {
-      resizeSandbox();
-      drawResponseCurve();
-    }
+    if (next.dataset.view === 'lab') { resizeSandbox(); drawMiniCurve(); }
 
-    switchTimer = setTimeout(function () {
-      oldView.hidden = true;
-      oldView.classList.remove('is-leaving');
-    }, 160);
+    navTimer = setTimeout(function () {
+      prev.hidden = true;
+      prev.classList.remove('is-leaving');
+    }, 150);
   }
 
   dockButtons.forEach(function (btn, idx) {
@@ -230,43 +157,43 @@
   });
   views.forEach(function (v, idx) { v.inert = idx !== 0; });
 
-  /* ==================== Reactor Power Button ==================== */
+  /* ==================== Hero Power Orb ==================== */
   var reactorCard = document.getElementById('reactorCard');
   var enginePowerBtn = document.getElementById('enginePowerBtn');
   var engineStateBadge = document.getElementById('engineStateBadge');
   var enginePowerLabel = document.getElementById('enginePowerLabel');
   var enginePowerHint = document.getElementById('enginePowerHint');
-  var reactorTimer = 0;
+  var orbTimer = 0;
 
   function updateReactorVisual(running) {
     state.active = running;
     reactorCard.classList.toggle('is-running', running);
     enginePowerBtn.setAttribute('aria-pressed', String(running));
     engineStateBadge.textContent = running ? 'ACTIVE' : 'STANDBY';
-    enginePowerLabel.textContent = running ? 'ĐANG CHẠY' : 'KÍCH HOẠT';
-    enginePowerHint.textContent = running ? 'Nhấn để tạm dừng Engine' : 'Nhấn để bật Shield NDK';
+    enginePowerLabel.textContent = running ? 'TẮT' : 'BẬT';
+    enginePowerHint.textContent = running ? 'Engine đang xử lý /dev/input' : 'Chạm nút tròn để chạy nền';
   }
 
   enginePowerBtn.addEventListener('click', function () {
     if (reactorCard.classList.contains('is-loading')) return;
-    clearTimeout(reactorTimer);
+    clearTimeout(orbTimer);
     var nextState = !state.active;
     reactorCard.classList.add('is-loading');
 
-    reactorTimer = setTimeout(function () {
+    orbTimer = setTimeout(function () {
       reactorCard.classList.remove('is-loading');
       if (bridge && typeof bridge.toggleEngine === 'function') {
         var ok = bridge.toggleEngine(nextState);
         if (!ok && nextState) {
-          pushToast('Cần cấp quyền Shizuku để kích hoạt Engine');
-          navigateTo(3, false);
+          pushToast('Cần cấp quyền Shizuku trước khi bật');
+          navigateTo(1, false);
           return;
         }
       }
       updateReactorVisual(nextState);
       persistAndSync();
-      pushToast(nextState ? 'Shield XYZ Engine đã bật' : 'Shield XYZ Engine đã tắt');
-    }, isReducedMotion ? 50 : 480);
+      pushToast(nextState ? 'Shield XYZ Engine đang chạy' : 'Đã tạm dừng Engine');
+    }, isReducedMotion ? 50 : 420);
   });
 
   function refreshHeroReadouts() {
@@ -274,114 +201,144 @@
     document.getElementById('heroValX').textContent = state.sensX.toFixed(1) + 'x';
     document.getElementById('heroValYPeak').textContent = peakY.toFixed(1) + 'x';
     document.getElementById('heroValAimSafe').textContent = (state.aimSafe && state.aimSafeLevel > 0) ? ('+' + state.aimSafeLevel + '%') : 'OFF';
-    var activeWeapon = WEAPONS.find(function (w) { return w.id === state.preset; }) || WEAPONS[0];
-    document.getElementById('topPresetSummary').textContent = activeWeapon.name.split(' ')[0] + ' · Precision v2';
-    document.getElementById('ffActiveBadge').textContent = activeWeapon.cat;
+    document.getElementById('curvePeakLabel').textContent = peakY.toFixed(1) + 'x';
+
+    var w = WEAPONS.find(function (item) { return item.id === state.preset; }) || WEAPONS[0];
+    document.getElementById('topPresetSummary').textContent = w.short + ' · Precision v2';
+    document.getElementById('ffActiveBadge').textContent = w.cat;
   }
 
-  /* ==================== Custom Precision Faders ==================== */
-  var FADER_DEFS = [
-    { key: 'sensX',      title: 'Trục X (Độ đầm ngang)',     sub: 'Ổn định tâm khi lia ngang',     min: 0.5, max: 20.0, step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
-    { key: 'sensY',      title: 'Trục Y (Kéo tâm lên đầu)', sub: 'Độ nhạy dọc chuyên dụng',       min: 0.5, max: 35.0, step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
-    { key: 'flickBoost',   title: 'Gia tốc Flick 2 giai đoạn',  sub: 'Lực bật thêm khi vẩy tay nhanh', min: 1.0, max: 4.0,  step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
-    { key: 'aimSafeLevel', title: 'Trợ lực Aim Safe (Kéo lên)',  sub: 'Nâng nhẹ lực kéo lên khi đang vuốt', min: 0, max: 35, step: 1, fmt: function (v) { return '+' + v + '%'; } },
-    { key: 'smooth',       title: 'Khử rung One-Euro',         sub: 'Giảm nhiễu khi nhích chậm',     min: 0,   max: 100,  step: 5,   fmt: function (v) { return v + '%'; } }
+  /* ==================== Quick Weapon Strip ==================== */
+  var quickPresetBar = document.getElementById('quickPresetBar');
+  function renderQuickPresets() {
+    quickPresetBar.innerHTML = '';
+    WEAPONS.forEach(function (w) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'qpreset-btn' + (state.preset === w.id ? ' is-active' : '');
+      btn.innerHTML = '<span>' + w.short + '</span><small>' + w.cat + '</small>';
+      btn.addEventListener('click', function () { applyWeaponPreset(w); });
+      quickPresetBar.appendChild(btn);
+    });
+  }
+
+  function applyWeaponPreset(w) {
+    state.preset = w.id;
+    state.sensX = w.sensX;
+    state.sensY = w.sensY;
+    state.flickBoost = w.flickBoost;
+    state.smooth = w.smooth;
+    state.oneEuro = w.oneEuro;
+    state.edgeReanchor = w.edgeReanchor;
+    state.headshotCurve = w.headshotCurve;
+    state.aimSafe = w.aimSafe;
+    state.aimSafeLevel = w.aimSafeLevel;
+    syncAllControls();
+    persistAndSync();
+    pushToast('Preset: ' + w.name);
+  }
+
+  /* ==================== Faders ==================== */
+  var CORE_FADERS = [
+    { key: 'sensX',        title: 'Trục X (Đầm ngang)',       min: 0.5, max: 20.0, step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
+    { key: 'sensY',        title: 'Trục Y (Kéo đầu)',         min: 0.5, max: 35.0, step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
+    { key: 'aimSafeLevel', title: 'Aim Safe (Trợ lực lên)',   min: 0,   max: 35,   step: 1,   fmt: function (v) { return '+' + v + '%'; } }
+  ];
+  var ADV_FADERS = [
+    { key: 'flickBoost', title: 'Gia tốc Flick (2 giai đoạn)', min: 1.0, max: 4.0, step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
+    { key: 'smooth',     title: 'Lọc rung One-Euro',           min: 0,   max: 100, step: 5,   fmt: function (v) { return v + '%'; } }
   ];
 
   var faderRegistry = {};
-  var faderListEl = document.getElementById('faderList');
+  function mountFaders(containerId, defs) {
+    var host = document.getElementById(containerId);
+    defs.forEach(function (def) {
+      var row = document.createElement('div');
+      row.className = 'fader-row';
+      row.innerHTML =
+        '<div class="fader-top"><span class="fader-title">' + def.title + '</span><span class="fader-val-pill"></span></div>' +
+        '<div class="fader-controls">' +
+        '  <button type="button" class="step-btn" data-op="dec" aria-label="Giảm ' + def.title + '">−</button>' +
+        '  <div class="fader-track" role="slider" tabindex="0" aria-label="' + def.title + '" aria-valuemin="' + def.min + '" aria-valuemax="' + def.max + '">' +
+        '    <span class="fader-fill"></span><span class="fader-knob"></span>' +
+        '  </div>' +
+        '  <button type="button" class="step-btn" data-op="inc" aria-label="Tăng ' + def.title + '">+</button>' +
+        '</div>';
 
-  FADER_DEFS.forEach(function (def) {
-    var row = document.createElement('div');
-    row.className = 'fader-row';
-    row.innerHTML =
-      '<div class="fader-top">' +
-      '  <div><span class="fader-title">' + def.title + '</span><span class="fader-sub">' + def.sub + '</span></div>' +
-      '  <span class="fader-val-pill"></span>' +
-      '</div>' +
-      '<div class="fader-controls">' +
-      '  <button type="button" class="step-btn" data-op="dec" aria-label="Giảm ' + def.title + '">−</button>' +
-      '  <div class="fader-track" role="slider" tabindex="0" aria-label="' + def.title + '" aria-valuemin="' + def.min + '" aria-valuemax="' + def.max + '">' +
-      '    <span class="fader-fill"></span>' +
-      '    <span class="fader-knob"></span>' +
-      '  </div>' +
-      '  <button type="button" class="step-btn" data-op="inc" aria-label="Tăng ' + def.title + '">+</button>' +
-      '</div>';
+      var pill = row.querySelector('.fader-val-pill');
+      var track = row.querySelector('.fader-track');
+      var dec = row.querySelector('[data-op="dec"]');
+      var inc = row.querySelector('[data-op="inc"]');
 
-    var valPill = row.querySelector('.fader-val-pill');
-    var track = row.querySelector('.fader-track');
-    var decBtn = row.querySelector('[data-op="dec"]');
-    var incBtn = row.querySelector('[data-op="inc"]');
-
-    function renderVal(v) {
-      var clamped = Math.max(def.min, Math.min(def.max, Number(v.toFixed(2))));
-      var p = (clamped - def.min) / (def.max - def.min);
-      track.style.setProperty('--p', p.toFixed(4));
-      track.setAttribute('aria-valuenow', String(clamped));
-      track.setAttribute('aria-valuetext', def.fmt(clamped));
-      valPill.textContent = def.fmt(clamped);
-    }
-
-    function setVal(v, commit) {
-      var rounded = Math.round(v / def.step) * def.step;
-      var clamped = Math.max(def.min, Math.min(def.max, Number(rounded.toFixed(2))));
-      state[def.key] = clamped;
-      renderVal(clamped);
-      refreshHeroReadouts();
-      drawResponseCurve();
-      if (commit) persistAndSync();
-    }
-
-    function fromClientX(clientX, commit) {
-      var rect = track.getBoundingClientRect();
-      var p = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      setVal(def.min + p * (def.max - def.min), commit);
-    }
-
-    decBtn.addEventListener('click', function () { setVal(state[def.key] - def.step, true); });
-    incBtn.addEventListener('click', function () { setVal(state[def.key] + def.step, true); });
-
-    track.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0) return;
-      track.setPointerCapture(e.pointerId);
-      row.classList.add('is-dragging');
-      fromClientX(e.clientX, false);
-    });
-    track.addEventListener('pointermove', function (e) {
-      if (!track.hasPointerCapture(e.pointerId)) return;
-      fromClientX(e.clientX, false);
-    });
-    function endDrag() {
-      if (!row.classList.contains('is-dragging')) return;
-      row.classList.remove('is-dragging');
-      persistAndSync();
-    }
-    track.addEventListener('pointerup', endDrag);
-    track.addEventListener('pointercancel', endDrag);
-    track.addEventListener('keydown', function (e) {
-      var delta = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? def.step : (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -def.step : 0);
-      if (delta) {
-        e.preventDefault();
-        setVal(state[def.key] + delta, true);
+      function renderVal(v) {
+        var clamped = Math.max(def.min, Math.min(def.max, Number(v.toFixed(2))));
+        track.style.setProperty('--p', ((clamped - def.min) / (def.max - def.min)).toFixed(4));
+        track.setAttribute('aria-valuenow', String(clamped));
+        track.setAttribute('aria-valuetext', def.fmt(clamped));
+        pill.textContent = def.fmt(clamped);
       }
+
+      function setVal(v, commit) {
+        var rounded = Math.round(v / def.step) * def.step;
+        var clamped = Math.max(def.min, Math.min(def.max, Number(rounded.toFixed(2))));
+        state[def.key] = clamped;
+        renderVal(clamped);
+        refreshHeroReadouts();
+        drawMiniCurve();
+        if (commit) persistAndSync();
+      }
+
+      function fromX(clientX, commit) {
+        var r = track.getBoundingClientRect();
+        var p = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+        setVal(def.min + p * (def.max - def.min), commit);
+      }
+
+      dec.addEventListener('click', function () { setVal(state[def.key] - def.step, true); });
+      inc.addEventListener('click', function () { setVal(state[def.key] + def.step, true); });
+      track.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        track.setPointerCapture(e.pointerId);
+        row.classList.add('is-dragging');
+        fromX(e.clientX, false);
+      });
+      track.addEventListener('pointermove', function (e) {
+        if (!track.hasPointerCapture(e.pointerId)) return;
+        fromX(e.clientX, false);
+      });
+      function end() {
+        if (!row.classList.contains('is-dragging')) return;
+        row.classList.remove('is-dragging');
+        persistAndSync();
+      }
+      track.addEventListener('pointerup', end);
+      track.addEventListener('pointercancel', end);
+      track.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? def.step : (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -def.step : 0);
+        if (d) { e.preventDefault(); setVal(state[def.key] + d, true); }
+      });
+
+      host.appendChild(row);
+      faderRegistry[def.key] = function () { renderVal(state[def.key]); };
     });
+  }
 
-    faderListEl.appendChild(row);
-    faderRegistry[def.key] = { render: function () { renderVal(state[def.key]); } };
-  });
+  mountFaders('coreFaderList', CORE_FADERS);
+  mountFaders('advFaderList', ADV_FADERS);
 
-  /* ==================== Spatial Toggle Switches ==================== */
-  var ENGINE_SWITCHES = [
-    { key: 'aimSafe',       title: 'Aim Safe (Trợ lực lên nhẹ)',  sub: 'Tăng nhẹ lực kéo lên theo chuyển động thật của tay' },
-    { key: 'oneEuro',       title: 'One-Euro Adaptive Filter',    sub: 'Khử rung tay khi ngắm chậm, 0ms trễ khi flick' },
-    { key: 'edgeReanchor',  title: 'Edge Re-Anchor Thông Minh',   sub: 'Tự reset neo ảo khi chạm biên, không kẹt góc quay' },
-    { key: 'headshotCurve', title: 'Dual-Stage Headshot Curve',   sub: 'Nhạy mượt 2 giai đoạn cho kéo tâm Free Fire' }
+  /* ==================== Switches ==================== */
+  var CORE_SWITCHES = [
+    { key: 'aimSafe',      title: 'Aim Safe (Trợ lực lên nhẹ)', sub: 'Chỉ nâng hướng lên khi tay đang kéo thật' },
+    { key: 'edgeReanchor', title: 'Edge Re-Anchor',              sub: 'Tự reset neo khi chạm biên, không kẹt góc' }
   ];
-
+  var ADV_SWITCHES = [
+    { key: 'oneEuro',       title: 'One-Euro Anti-Jitter',   sub: 'Khử rung tâm lúc ngắm chậm' },
+    { key: 'headshotCurve', title: 'Dual-Stage Flick Curve', sub: 'Tăng lực bật khi vẩy nhanh' }
+  ];
   var FF_SWITCHES = [
-    { key: 'autoDetectFF', title: 'Tự kích hoạt theo Free Fire', sub: 'Nhận diện com.dts.freefireth & Free Fire MAX' },
-    { key: 'perfMode',     title: 'Game Mode Performance',       sub: 'Ưu tiên xung GPU/CPU qua GameManager Android 12+' },
-    { key: 'touchBoost',   title: 'Tối ưu Pointer Response',     sub: 'Đặt pointer speed tối đa qua Shizuku Shell' }
+    { key: 'autoDetectFF', title: 'Tự bật khi vào Free Fire', sub: 'com.dts.freefireth / freefiremax' },
+    { key: 'perfMode',     title: 'Game Mode Performance',    sub: 'Tối ưu xung Android 12+' },
+    { key: 'touchBoost',   title: 'Tối ưu Pointer Speed',     sub: 'Tăng phản hồi chạm qua Shizuku' }
   ];
 
   var switchRegistry = {};
@@ -404,83 +361,42 @@
     });
   }
 
-  mountSwitches('engineToggles', ENGINE_SWITCHES);
+  mountSwitches('coreToggles', CORE_SWITCHES);
+  mountSwitches('advToggles', ADV_SWITCHES);
   mountSwitches('ffToggles', FF_SWITCHES);
 
-  /* ==================== Free Fire Weapon Deck ==================== */
-  var weaponGridEl = document.getElementById('weaponGrid');
-  function renderWeaponCards() {
-    weaponGridEl.innerHTML = '';
-    WEAPONS.forEach(function (w) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'weapon-card' + (state.preset === w.id ? ' is-selected' : '');
-      var xPct = Math.min(100, (w.sensX / 5) * 100);
-      var yPct = Math.min(100, (w.sensY / 6) * 100);
-      btn.innerHTML =
-        '<div class="weapon-top">' +
-        '  <span class="weapon-cat">' + w.cat + '</span>' +
-        '  <svg class="weapon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + w.icon + '</svg>' +
-        '</div>' +
-        '<strong>' + w.name + '</strong>' +
-        '<small>X ' + w.sensX.toFixed(1) + 'x · Y ' + w.sensY.toFixed(1) + 'x · Flick ' + w.flickBoost.toFixed(1) + 'x</small>' +
-        '<div class="ratio-bars" aria-hidden="true">' +
-        '  <div class="ratio-bar"><i style="width:' + xPct.toFixed(0) + '%"></i></div>' +
-        '  <div class="ratio-bar"><i style="width:' + yPct.toFixed(0) + '%"></i></div>' +
-        '</div>';
-      btn.addEventListener('click', function () { applyWeaponPreset(w); });
-      weaponGridEl.appendChild(btn);
-    });
-  }
-
-  function applyWeaponPreset(w) {
-    state.preset = w.id;
-    state.sensX = w.sensX;
-    state.sensY = w.sensY;
-    state.flickBoost = w.flickBoost;
-    state.smooth = w.smooth;
-    state.oneEuro = w.oneEuro;
-    state.edgeReanchor = w.edgeReanchor;
-    state.headshotCurve = w.headshotCurve;
-    state.aimSafe = w.aimSafe;
-    state.aimSafeLevel = w.aimSafeLevel;
-    syncAllControls();
-    persistAndSync();
-    pushToast('Đã áp dụng preset: ' + w.name);
-  }
-
+  /* ==================== Free Fire + Shizuku Actions ==================== */
   document.getElementById('launchFreeFireBtn').addEventListener('click', function () {
     persistAndSync();
     if (bridge && typeof bridge.optimizeAndLaunchFreeFire === 'function') {
       pushToast(bridge.optimizeAndLaunchFreeFire() || 'Đã tối ưu & mở Free Fire');
     } else {
-      pushToast('Đã lưu cấu hình Free Fire (Chạy trên Android để mở game)');
+      pushToast('Đã lưu cấu hình Free Fire');
     }
   });
 
-  /* ==================== Aim Lab: SVG Curve Plotter + Touch Sandbox ==================== */
-  var curveGridG = document.querySelector('#curvePlotSvg .curve-grid');
+  document.getElementById('shizukuChipBtn').addEventListener('click', function () { navigateTo(1, false); });
+  document.getElementById('grantShizukuBtn').addEventListener('click', function () {
+    if (bridge && typeof bridge.requestShizukuPermission === 'function') {
+      bridge.requestShizukuPermission();
+    } else {
+      pushToast('Mở app Shizuku trên Android để cấp quyền');
+    }
+  });
+  document.getElementById('factoryResetBtn').addEventListener('click', function () {
+    applyWeaponPreset(WEAPONS[0]);
+  });
+
+  /* ==================== Aim Lab Mini Curve + Sandbox ==================== */
   var curveLinePath = document.getElementById('curveLinePath');
   var curveAreaPath = document.getElementById('curveAreaPath');
   var curvePeakDot = document.getElementById('curvePeakDot');
-  var curvePeakLabel = document.getElementById('curvePeakLabel');
 
-  (function buildCurveGrid() {
-    var html = '';
-    for (var x = 40; x < 340; x += 60) {
-      html += '<line x1="' + x + '" y1="8" x2="' + x + '" y2="120" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>';
-    }
-    for (var y = 28; y < 120; y += 30) {
-      html += '<line x1="8" y1="' + y + '" x2="332" y2="' + y + '" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>';
-    }
-    curveGridG.innerHTML = html;
-  })();
-
-  function drawResponseCurve() {
+  function drawMiniCurve() {
     var samples = [];
-    for (var i = 0; i <= 24; i++) {
-      var normSpeed = i / 24;
-      var t = Math.max(0, Math.min(1, (normSpeed - 0.14) / 0.72));
+    for (var i = 0; i <= 20; i++) {
+      var spd = i / 20;
+      var t = Math.max(0, Math.min(1, (spd - 0.14) / 0.72));
       var ss = t * t * (3 - 2 * t);
       var boost = state.headshotCurve ? (1 + (state.flickBoost - 1) * ss) : 1;
       samples.push(state.sensY * boost);
@@ -488,21 +404,19 @@
     var minV = Math.min.apply(null, samples) * 0.85;
     var maxV = Math.max.apply(null, samples);
     var span = Math.max(1.0, maxV - minV);
-    var W = 324, H = 104, ox = 8, oy = 12;
+    var W = 324, H = 56, ox = 8, oy = 10;
 
     var d = samples.map(function (val, idx) {
       var px = ox + (idx / (samples.length - 1)) * W;
       var py = oy + (1 - (val - minV) / span) * H;
       return (idx === 0 ? 'M' : 'L') + px.toFixed(1) + ' ' + py.toFixed(1);
     }).join(' ');
-
     var lastX = ox + W;
     var lastY = oy + (1 - (samples[samples.length - 1] - minV) / span) * H;
     curveLinePath.setAttribute('d', d);
-    curveAreaPath.setAttribute('d', d + ' L' + lastX.toFixed(1) + ' 124 L' + ox + ' 124 Z');
+    curveAreaPath.setAttribute('d', d + ' L' + lastX.toFixed(1) + ' 74 L' + ox + ' 74 Z');
     curvePeakDot.setAttribute('cx', lastX.toFixed(1));
     curvePeakDot.setAttribute('cy', lastY.toFixed(1));
-    curvePeakLabel.textContent = 'Max ' + maxV.toFixed(1) + 'x';
   }
 
   var canvas = document.getElementById('sandboxCanvas');
@@ -559,7 +473,7 @@
       ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
       ctx.font = '600 13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Chạm và vuốt thử để kiểm tra thuật toán Shield XYZ', w / 2, h / 2);
+      ctx.fillText('Chạm và kéo thử trên vùng này', w / 2, h / 2);
     }
   }
 
@@ -585,7 +499,7 @@
     var rawDx = x - dragSession.px, rawDy = y - dragSession.py;
     var speed = Math.hypot(rawDx, rawDy) / dtMs;
 
-    var dx = rawDx, dy = rawDy, freqText = 'Tắt';
+    var dx = rawDx, dy = rawDy;
     if (state.oneEuro && state.smooth > 0) {
       var minCut = Math.max(0.8, 12.0 - (state.smooth / 100) * 10.5);
       var ad = lowPassAlpha(1.0, dtSec);
@@ -597,7 +511,6 @@
       dy = a * rawDy + (1 - a) * dragSession.fy;
       dragSession.fx = dx;
       dragSession.fy = dy;
-      freqText = cutoff.toFixed(1) + ' Hz';
     }
 
     var t = Math.max(0, Math.min(1, (speed - 0.35) / 2.2));
@@ -633,10 +546,8 @@
     outPts.push({ x: dragSession.ox, y: dragSession.oy, jump: jumped });
     dragSession.px = x; dragSession.py = y; dragSession.pt = now;
 
-    document.getElementById('labVel').textContent = speed.toFixed(2) + ' px/ms';
+    document.getElementById('labVel').textContent = speed.toFixed(1) + ' px/ms';
     document.getElementById('labBoost').textContent = boost.toFixed(2) + 'x';
-    document.getElementById('labFreq').textContent = freqText;
-    document.getElementById('labCoord').textContent = Math.round(dragSession.ox) + ', ' + Math.round(dragSession.oy);
     document.getElementById('reanchorBadge').textContent = 'Re-Anchor: ' + reanchors;
     renderSandbox();
   });
@@ -650,7 +561,7 @@
     renderSandbox();
   });
 
-  /* ==================== Setup & Android Shizuku Bridge ==================== */
+  /* ==================== Native State Sync ==================== */
   window.onShieldNativeState = function (raw) {
     try {
       var st = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -659,68 +570,35 @@
       state.ffInstalled = Boolean(st.ffInstalled);
       if (typeof st.active === 'boolean') updateReactorVisual(st.active);
 
-      var dot = document.getElementById('shizukuDot');
-      dot.className = 'pulse-dot ' + (state.shizukuGranted ? 'ok' : 'err');
+      document.getElementById('shizukuDot').className = 'pulse-dot ' + (state.shizukuGranted ? 'ok' : 'err');
       document.getElementById('shizukuBadgeText').textContent = state.shizukuGranted ? 'Shizuku OK' : 'Chưa cấp';
 
-      var p1 = document.getElementById('pipeShizuku');
-      p1.classList.toggle('is-ok', state.shizukuGranted);
+      document.getElementById('pipeShizuku').classList.toggle('is-ok', state.shizukuGranted);
       document.getElementById('pipeShizukuState').textContent = state.shizukuGranted ? 'OK' : 'Chưa cấp';
-      document.getElementById('pipeShizukuSub').textContent = state.shizukuGranted ? 'Đã liên kết quyền Shell thành công' : 'Mở Shizuku để cấp quyền cho Shield XYZ';
 
-      var p2 = document.getElementById('pipeService');
-      p2.classList.toggle('is-ok', state.serviceBound);
+      document.getElementById('pipeService').classList.toggle('is-ok', state.serviceBound);
       document.getElementById('pipeServiceState').textContent = state.serviceBound ? 'Sẵn sàng' : 'Dừng';
 
-      var p3 = document.getElementById('pipeFreeFire');
-      p3.classList.toggle('is-ok', state.ffInstalled);
-      document.getElementById('pipeFfState').textContent = state.ffInstalled ? 'Đã cài' : 'Không thấy';
+      document.getElementById('pipeFreeFire').classList.toggle('is-ok', state.ffInstalled);
+      document.getElementById('pipeFfState').textContent = state.ffInstalled ? 'Đã cài' : 'Chưa cài';
 
       document.getElementById('setupStatusTag').textContent = state.shizukuGranted ? 'Sẵn sàng' : 'Cần Shizuku';
     } catch (_) {}
   };
 
-  document.getElementById('shizukuChipBtn').addEventListener('click', function () { navigateTo(3, false); });
-  document.getElementById('grantShizukuBtn').addEventListener('click', function () {
-    if (bridge && typeof bridge.requestShizukuPermission === 'function') {
-      bridge.requestShizukuPermission();
-    } else {
-      pushToast('Hãy mở Shizuku trên Android để cấp quyền');
-    }
-  });
-
-  document.getElementById('copyConfigBtn').addEventListener('click', function () {
-    var txt = JSON.stringify(state, null, 2);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(function () {
-        pushToast('Đã sao chép JSON cấu hình');
-      }).catch(function () {
-        pushToast('Đã chuẩn bị cấu hình JSON');
-      });
-    } else {
-      pushToast('Thiết bị không hỗ trợ clipboard');
-    }
-  });
-
-  document.getElementById('factoryResetBtn').addEventListener('click', function () {
-    applyWeaponPreset(WEAPONS[0]);
-    pushToast('Đã khôi phục cấu hình mặc định');
-  });
-
   function syncAllControls() {
-    Object.keys(faderRegistry).forEach(function (k) { faderRegistry[k].render(); });
+    Object.keys(faderRegistry).forEach(function (k) { faderRegistry[k](); });
     Object.keys(switchRegistry).forEach(function (k) { switchRegistry[k](); });
-    renderWeaponCards();
+    renderQuickPresets();
     refreshHeroReadouts();
-    drawResponseCurve();
+    drawMiniCurve();
   }
 
-  /* Init */
   loadState();
   updateReactorVisual(state.active);
   syncAllControls();
   window.addEventListener('resize', function () {
-    if (activeViewIdx === 2) resizeSandbox();
+    if (activeIdx === 2) resizeSandbox();
   });
   if (bridge && typeof bridge.requestStatusRefresh === 'function') {
     bridge.requestStatusRefresh();
