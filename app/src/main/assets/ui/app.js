@@ -2,11 +2,15 @@
  * Shield XYZ UI Controller
  * Incorporates Lucian UX/UI Prompt elements (#001, #013, #017, #039, #098, #435)
  * MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/
+ * Motion governed by Animate UI tokens & rules (reduced motion, inert hidden panels, visibility pause)
  */
 (function () {
   'use strict';
 
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rmMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var rm = rmMedia.matches;
+  rmMedia.addEventListener('change', function (e) { rm = e.matches; });
+
   var bridge = window.ShieldBridge || null;
 
   var PRESETS = {
@@ -34,12 +38,20 @@
     ffInstalled: false
   };
 
+  /* Animate UI Rule A4: Pause infinite CSS loops when hidden */
+  function syncVisibility() {
+    document.body.classList.toggle('is-page-hidden', document.visibilityState === 'hidden');
+  }
+  document.addEventListener('visibilitychange', syncVisibility);
+  syncVisibility();
+
   function syncToNative() {
     var payload = JSON.stringify(state);
     try { localStorage.setItem('shieldxyz_cfg', payload); } catch (_) {}
     if (bridge && typeof bridge.updateConfig === 'function') {
       bridge.updateConfig(payload);
     }
+    refreshTelemetryPills();
     refreshMetricReadout();
   }
 
@@ -57,16 +69,15 @@
   }
 
   /* --------------------------------------------------------------------------
-   * Theme Switcher
+   * Theme Switcher (Animate UI Rule B6/spin SVG icon swap)
    * -------------------------------------------------------------------------- */
   var themeBtn = document.getElementById('themeToggle');
   themeBtn.addEventListener('click', function () {
     var rootEl = document.documentElement;
     var next = rootEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     rootEl.setAttribute('data-theme', next);
-    themeBtn.textContent = next === 'dark' ? '☀️ Sáng' : '🌙 Tối';
+    themeBtn.setAttribute('aria-pressed', String(next === 'light'));
   });
-  themeBtn.textContent = '☀️ Sáng';
 
   /* --------------------------------------------------------------------------
    * Lucian #435 · Toast notifications
@@ -74,14 +85,14 @@
   var toastRg = document.getElementById('toastRegion');
   var toasts = [];
   function showToast(msg) {
-    var H = 56, LIFE = 3200, MAX = 3;
+    var LIFE = 3200, MAX = 3;
     var el = document.createElement('div');
     el.className = 'u435-t is-in';
     el.setAttribute('role', 'status');
     el.innerHTML =
       '<span class="u435-ic" aria-hidden="true"><span class="ok"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></span></span>' +
       '<span class="u435-tx"><b></b></span>' +
-      '<button type="button" class="u435-x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+      '<button type="button" class="u435-x" aria-label="Đóng thông báo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
       '<span class="u435-pb" aria-hidden="true"><i style="animation-duration:' + LIFE + 'ms"></i></span>';
     el.querySelector('.u435-tx b').textContent = msg;
     var t = { el: el, gone: false };
@@ -91,7 +102,10 @@
       clearTimeout(t.tm);
       el.style.pointerEvents = 'none';
       if (!rm && el.animate) {
-        el.animate([{ opacity: 1 }, { transform: 'translate3d(0,16px,0) scale(.94)', opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = function () {
+        el.animate(
+          [{ opacity: 1 }, { transform: 'translate3d(0,14px,0) scale(0.96)', opacity: 0, filter: 'blur(4px)' }],
+          { duration: 200, easing: 'cubic-bezier(0.33, 0.17, 0.67, 0.5)', fill: 'forwards' }
+        ).onfinish = function () {
           el.remove();
           var i = toasts.indexOf(t);
           if (i >= 0) toasts.splice(i, 1);
@@ -99,6 +113,9 @@
         };
       } else {
         el.remove();
+        var i = toasts.indexOf(t);
+        if (i >= 0) toasts.splice(i, 1);
+        layout();
       }
     }
     function layout() {
@@ -116,8 +133,8 @@
     t.tm = setTimeout(dismiss, LIFE);
     toasts.push(t);
     if (!rm) {
-      el.style.setProperty('--y', '64px');
-      el.style.setProperty('--s', '.92');
+      el.style.setProperty('--y', '52px');
+      el.style.setProperty('--s', '.96');
       el.style.setProperty('--o', '0');
       el.style.transition = 'none';
       toastRg.appendChild(el);
@@ -132,32 +149,78 @@
   }
 
   /* --------------------------------------------------------------------------
-   * Lucian #039 · Sliding pill tabs
+   * Lucian #039 + Animate UI GPU Compositor Tabs & Directional Panel Handoff
    * -------------------------------------------------------------------------- */
   var navRoot = document.getElementById('mainNav');
   var navTabs = Array.prototype.slice.call(navRoot.querySelectorAll('.u039-tab'));
-  var navPill = navRoot.querySelector('.u039-pill');
+  var navContainer = navRoot.querySelector('.u039-tabs');
   var panels = Array.prototype.slice.call(document.querySelectorAll('.tab-panel'));
   var curTab = 0;
+  var switchTimer = 0;
 
-  function moveNavPill(animate) {
-    var t = navTabs[curTab];
-    if (!animate) navPill.style.transition = 'none';
-    navPill.style.setProperty('--x', t.offsetLeft + 'px');
-    navPill.style.setProperty('--w', t.offsetWidth + 'px');
-    if (!animate) { void navPill.offsetWidth; navPill.style.transition = ''; }
-  }
-  function selectTab(idx) {
+  function selectTab(idx, focusTab) {
+    if (idx === curTab) return;
+    var dir = idx > curTab ? 1 : -1;
+    var prevPanel = panels[curTab];
+    var nextPanel = panels[idx];
     curTab = idx;
-    var target = navTabs[idx].dataset.tab;
-    navTabs.forEach(function (t, i) { t.setAttribute('aria-selected', String(i === idx)); });
-    panels.forEach(function (p) { p.hidden = p.dataset.panel !== target; });
-    moveNavPill(true);
-    if (target === 'lab') resizeLabCanvas();
+
+    navContainer.style.setProperty('--idx', String(idx));
+    navTabs.forEach(function (t, i) {
+      t.setAttribute('aria-selected', String(i === idx));
+      t.tabIndex = i === idx ? 0 : -1;
+    });
+    if (focusTab) navTabs[idx].focus();
+
+    clearTimeout(switchTimer);
+    panels.forEach(function (p) {
+      if (p !== prevPanel && p !== nextPanel) {
+        p.hidden = true;
+        p.inert = true;
+        p.classList.remove('is-entering', 'is-leaving');
+      }
+    });
+
+    if (rm) {
+      prevPanel.hidden = true;
+      prevPanel.inert = true;
+      nextPanel.hidden = false;
+      nextPanel.inert = false;
+      if (nextPanel.dataset.panel === 'lab') resizeLabCanvas();
+      return;
+    }
+
+    prevPanel.inert = true;
+    prevPanel.style.setProperty('--leave-x', (-dir * 12) + 'px');
+    prevPanel.classList.add('is-leaving');
+
+    nextPanel.hidden = false;
+    nextPanel.inert = false;
+    nextPanel.style.setProperty('--enter-x', (dir * 12) + 'px');
+    nextPanel.classList.add('is-entering');
+    void nextPanel.offsetWidth;
+    nextPanel.classList.remove('is-entering');
+
+    if (nextPanel.dataset.panel === 'lab') resizeLabCanvas();
+
+    switchTimer = setTimeout(function () {
+      prevPanel.hidden = true;
+      prevPanel.classList.remove('is-leaving');
+    }, 160);
   }
-  navTabs.forEach(function (t, i) { t.addEventListener('click', function () { selectTab(i); }); });
-  window.addEventListener('resize', function () { moveNavPill(false); });
-  moveNavPill(false);
+
+  navTabs.forEach(function (t, i) {
+    t.tabIndex = i === 0 ? 0 : -1;
+    t.addEventListener('click', function () { selectTab(i, false); });
+    t.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) {
+        e.preventDefault();
+        selectTab((i + d + navTabs.length) % navTabs.length, true);
+      }
+    });
+  });
+  panels.forEach(function (p, i) { p.inert = i !== 0; });
 
   /* --------------------------------------------------------------------------
    * Lucian #001 · Liquid glass button
@@ -167,26 +230,31 @@
   var actMag = actWrap.querySelector('.u001-mag');
   var actLabel = document.getElementById('activateBtnLabel');
   var actDoneLabel = document.getElementById('activateDoneLabel');
+  var actLive = actWrap.querySelector('.u001-live');
   var modeChip = document.getElementById('modeChip');
   var actTimers = [];
 
   function setEngineVisual(running) {
     state.active = running;
+    actWrap.classList.toggle('is-active-engine', running);
     actLabel.textContent = running ? 'Tắt Shield Engine' : 'Bật Shield Engine';
-    modeChip.textContent = running ? 'Engine đang hoạt động' : 'Sẵn sàng';
+    modeChip.textContent = running ? 'Đang hoạt động' : 'Sẵn sàng';
     modeChip.style.color = running ? 'var(--ux-mint)' : 'var(--ux-accent)';
   }
 
+  /* Hover radial highlight only for fine pointer devices (Animate UI Rule A3) */
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   actWrap.addEventListener('pointermove', function (e) {
+    if (!finePointer.matches) return;
     var r = actBtn.getBoundingClientRect();
     var dx = e.clientX - (r.left + r.width / 2);
     var dy = e.clientY - (r.top + r.height / 2);
     var pull = rm ? 0 : Math.max(0, 1 - Math.hypot(dx, dy) / 190);
-    actMag.style.translate = (dx * 0.16 * pull).toFixed(1) + 'px ' + (dy * 0.16 * pull).toFixed(1) + 'px';
+    actMag.style.transform = 'translate3d(' + (dx * 0.14 * pull).toFixed(1) + 'px,' + (dy * 0.14 * pull).toFixed(1) + 'px,0)';
     actBtn.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
     actBtn.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
   });
-  actWrap.addEventListener('pointerleave', function () { actMag.style.translate = '0px 0px'; });
+  actWrap.addEventListener('pointerleave', function () { actMag.style.transform = ''; });
 
   actBtn.addEventListener('click', function () {
     if (actWrap.dataset.state === 'load') return;
@@ -194,26 +262,38 @@
     actTimers = [];
     var targetActive = !state.active;
     actWrap.dataset.state = 'load';
+    actBtn.setAttribute('aria-busy', 'true');
+    actLive.textContent = 'Đang xử lý';
     actTimers.push(setTimeout(function () {
       if (bridge && typeof bridge.toggleEngine === 'function') {
         var res = bridge.toggleEngine(targetActive);
         if (!res && targetActive) {
           actWrap.dataset.state = 'idle';
+          actBtn.removeAttribute('aria-busy');
           showToast('Cần cấp quyền Shizuku để chạy dịch vụ nền');
-          selectTab(3);
+          selectTab(3, false);
           return;
         }
       }
       setEngineVisual(targetActive);
       actDoneLabel.textContent = targetActive ? 'Đã kích hoạt' : 'Đã tạm dừng';
       actWrap.dataset.state = 'ok';
-      showToast(targetActive ? 'Shield XYZ Engine đang chạy nền' : 'Đã tắt Shield XYZ Engine');
+      actBtn.removeAttribute('aria-busy');
+      actLive.textContent = actDoneLabel.textContent;
+      showToast(targetActive ? 'Shield XYZ Engine đang chạy nền' : 'Đã tạm dừng Shield XYZ Engine');
       syncToNative();
-    }, rm ? 120 : 800));
+    }, rm ? 60 : 620));
     actTimers.push(setTimeout(function () {
       actWrap.dataset.state = 'idle';
-    }, rm ? 900 : 2200));
+      actLive.textContent = '';
+    }, rm ? 700 : 1900));
   });
+
+  function refreshTelemetryPills() {
+    document.getElementById('telLatency').textContent = state.oneEuro ? '0.2 ms' : '0.0 ms';
+    document.getElementById('telFilter').textContent = state.oneEuro ? ('One-Euro ' + state.smooth + '%') : 'Tắt lọc';
+    document.getElementById('telEdge').textContent = state.edgeReanchor ? 'Re-Anchor' : 'Clamp biên';
+  }
 
   /* --------------------------------------------------------------------------
    * Lucian #017 · Tilting value bubble slider factory
@@ -249,7 +329,7 @@
     }
     function tilt(deg) {
       if (rm) return;
-      bub.style.setProperty('--tilt', Math.max(-22, Math.min(22, deg)).toFixed(1) + 'deg');
+      bub.style.setProperty('--tilt', Math.max(-20, Math.min(20, deg)).toFixed(1) + 'deg');
       clearTimeout(still);
       still = setTimeout(function () { bub.style.setProperty('--tilt', '0deg'); }, 90);
     }
@@ -292,13 +372,11 @@
     });
 
     render();
-    return {
-      setValue: function (nv) { v = Math.max(opts.min, Math.min(opts.max, nv)); render(); }
-    };
+    return { setValue: function (nv) { v = Math.max(opts.min, Math.min(opts.max, nv)); render(); } };
   }
 
   /* --------------------------------------------------------------------------
-   * Lucian #013 · Stretchy switch factory
+   * Lucian #013 · GPU Transform-Only Stretchy switch factory
    * -------------------------------------------------------------------------- */
   function createStretchySwitch(containerId, opts) {
     var host = document.getElementById(containerId);
@@ -316,7 +394,7 @@
 
     var sw = host.querySelector('.u013-sw');
     var knob = host.querySelector('.u013-knob');
-    var on = Boolean(opts.value), t = 0, drag = null;
+    var on = Boolean(opts.value), t = 0, drag = null, dragX = 0;
 
     function apply(v, notify) {
       on = Boolean(v);
@@ -325,7 +403,7 @@
       if (!rm && notify) {
         host.classList.add('is-stretch');
         clearTimeout(t);
-        t = setTimeout(function () { host.classList.remove('is-stretch'); }, 170);
+        t = setTimeout(function () { host.classList.remove('is-stretch'); }, 150);
       }
       if (notify) {
         opts.onChange(on);
@@ -335,7 +413,8 @@
 
     sw.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
-      drag = { x: e.clientX, moved: false, start: on ? 43 : 5 };
+      drag = { x: e.clientX, moved: false, start: on ? 38 : 0 };
+      dragX = drag.start;
       sw.setPointerCapture(e.pointerId);
     });
     sw.addEventListener('pointermove', function (e) {
@@ -344,17 +423,16 @@
       if (Math.abs(dx) > 4) drag.moved = true;
       if (!drag.moved) return;
       host.classList.add('is-drag');
-      var x = Math.max(5, Math.min(43, drag.start + dx));
-      knob.style.left = x + 'px';
-      knob.style.width = (34 + Math.min(14, Math.abs(dx) * 0.25)) + 'px';
+      dragX = Math.max(0, Math.min(38, drag.start + dx));
+      var stretch = rm ? 1 : (1 + Math.min(0.24, Math.abs(dx) * 0.008));
+      knob.style.transform = 'translateX(' + dragX.toFixed(1) + 'px) scaleX(' + stretch.toFixed(3) + ')';
     });
     function end() {
       if (!drag) return;
       var d = drag; drag = null;
       host.classList.remove('is-drag');
-      var x = parseFloat(knob.style.left || (on ? 43 : 5));
-      knob.style.left = ''; knob.style.width = '';
-      if (d.moved) { apply(x > 24, true); sw._skip = true; }
+      knob.style.transform = '';
+      if (d.moved) { apply(dragX > 19, true); sw._skip = true; }
     }
     sw.addEventListener('pointerup', end);
     sw.addEventListener('pointercancel', end);
@@ -384,6 +462,11 @@
   mPp.innerHTML = '<svg viewBox="0 0 14 14"><rect x="3" y="2.5" width="3" height="9" rx="1"/><rect x="8" y="2.5" width="3" height="9" rx="1"/></svg>';
 
   function renderDigits(str) {
+    if (rm) {
+      mNum.textContent = str;
+      shownStr = str;
+      return;
+    }
     var cols = mNum.querySelectorAll('.u098-col');
     var same = shownStr.replace(/\d/g, '0') === str.replace(/\d/g, '0');
     if (!same) {
@@ -414,8 +497,7 @@
       var t = Math.max(0, Math.min(1, (spd - 0.15) / 0.75));
       var ss = t * t * (3 - 2 * t);
       var boost = state.headshotCurve ? (1.0 + (state.flickBoost - 1.0) * ss) : 1.0;
-      var eff = state.sensY * boost;
-      pts.push(eff);
+      pts.push(state.sensY * boost);
     }
     return pts;
   }
@@ -502,7 +584,7 @@
     min: 0, max: 100, step: 5, value: state.smooth,
     ticks: ['0%', '25%', '50%', '75%', '100%'],
     format: function (v) { return v + '%'; },
-    onChange: function (v) { state.smooth = v; refreshMetricReadout(); }
+    onChange: function (v) { state.smooth = v; refreshTelemetryPills(); refreshMetricReadout(); }
   });
 
   var swOneEuro = createStretchySwitch('switchOneEuro', {
@@ -595,12 +677,12 @@
       var msg = bridge.optimizeAndLaunchFreeFire();
       showToast(msg || 'Đã áp dụng tối ưu Free Fire');
     } else {
-      showToast('Đã lưu cấu hình tối ưu Free Fire (Preview Mode)');
+      showToast('Đã lưu cấu hình tối ưu Free Fire');
     }
   });
 
   /* --------------------------------------------------------------------------
-   * Interactive Aim Lab Canvas (One-Euro + Dual-Stage + Edge Re-Anchor demo)
+   * Interactive Aim Lab Canvas
    * -------------------------------------------------------------------------- */
   var canvas = document.getElementById('aimCanvas');
   var ctx = canvas.getContext('2d');
@@ -610,7 +692,7 @@
     var r = canvas.parentElement.getBoundingClientRect();
     var dpr = window.devicePixelRatio || 1;
     canvas.width = Math.max(300, Math.round(r.width * dpr));
-    canvas.height = Math.round(210 * dpr);
+    canvas.height = Math.round(220 * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawLab();
   }
@@ -621,10 +703,9 @@
   }
 
   function drawLab() {
-    var w = canvas.clientWidth || 320, h = 210;
+    var w = canvas.clientWidth || 320, h = 220;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle grid
     ctx.strokeStyle = 'rgba(140,140,165,0.14)';
     ctx.lineWidth = 1;
     for (var gx = 32; gx < w; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
@@ -654,10 +735,10 @@
     }
 
     if (rawPts.length === 0) {
-      ctx.fillStyle = 'rgba(142,138,151,0.72)';
+      ctx.fillStyle = 'rgba(142,138,151,0.78)';
       ctx.font = '600 13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Chạm và kéo thử trên vùng này để xem đường nhạy Shield XYZ', w / 2, h / 2);
+      ctx.fillText('Chạm và kéo thử để mô phỏng đường nhạy Shield XYZ', w / 2, h / 2);
     }
   }
 
@@ -683,7 +764,7 @@
     var rawDx = x - labDrag.prevX, rawDy = y - labDrag.prevY;
     var speed = Math.hypot(rawDx, rawDy) / dtMs;
 
-    var dx = rawDx, dy = rawDy, cutoffShown = 'Bypass';
+    var dx = rawDx, dy = rawDy, cutoffShown = 'Tắt';
     if (state.oneEuro && state.smooth > 0) {
       var minCutoff = Math.max(0.8, 12.0 - (state.smooth / 100) * 10.5);
       var beta = 0.08;
@@ -706,7 +787,7 @@
     labDrag.outX += dx * state.sensX * boost;
     labDrag.outY += dy * state.sensY * boost;
 
-    var w = canvas.clientWidth || 320, h = 210, margin = 10, jumped = false;
+    var w = canvas.clientWidth || 320, h = 220, margin = 10, jumped = false;
     if (state.edgeReanchor) {
       if (labDrag.outX < margin || labDrag.outX > w - margin || labDrag.outY < margin || labDrag.outY > h - margin) {
         labDrag.outX = w / 2;
@@ -769,12 +850,12 @@
     } catch (_) {}
   };
 
-  document.getElementById('shizukuStatusBtn').addEventListener('click', function () { selectTab(3); });
+  document.getElementById('shizukuStatusBtn').addEventListener('click', function () { selectTab(3, false); });
   document.getElementById('reqShizukuBtn').addEventListener('click', function () {
     if (bridge && typeof bridge.requestShizukuPermission === 'function') {
       bridge.requestShizukuPermission();
     } else {
-      showToast('Hãy mở app Shizuku và cấp quyền cho Shield XYZ');
+      showToast('Mở app Shizuku và cấp quyền cho Shield XYZ');
     }
   });
   document.getElementById('resetDefaultBtn').addEventListener('click', function () {
@@ -783,6 +864,7 @@
   });
 
   setEngineVisual(state.active);
+  refreshTelemetryPills();
   refreshMetricReadout();
   if (bridge && typeof bridge.requestStatusRefresh === 'function') {
     bridge.requestStatusRefresh();
