@@ -105,8 +105,21 @@ class ShieldSensitivityMath {
             1.0f
         }
 
+        // Aim Safe: asymmetric upward lift & gentle directional bias strictly gated on real finger motion
+        var effectiveDy = dy
+        val moveMag = hypot(dx, dy)
+        if (cfg.aimSafe && cfg.aimSafeLevel > 0 && moveMag > 0.05f) {
+            val ratio = cfg.aimSafeLevel.coerceIn(0, 35) / 100f
+            effectiveDy = when {
+                dy < 0f -> dy * (1.0f + ratio * 1.15f)
+                dy > 0f -> dy * (1.0f - ratio * 0.25f)
+                else -> 0f
+            }
+            effectiveDy -= moveMag * (ratio * 0.35f)
+        }
+
         var nextX = p.outX + dx * cfg.sensX * boost
-        var nextY = p.outY + dy * cfg.sensY * boost
+        var nextY = p.outY + effectiveDy * cfg.sensY * boost
 
         val margin = 12f
         val maxW = max(margin * 2f + 1f, screenW - margin)

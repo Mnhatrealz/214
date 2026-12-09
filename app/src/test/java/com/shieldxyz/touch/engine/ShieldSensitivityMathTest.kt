@@ -17,7 +17,8 @@ class ShieldSensitivityMathTest {
             smooth = 0,
             oneEuro = false,
             edgeReanchor = false,
-            headshotCurve = true
+            headshotCurve = true,
+            aimSafe = false
         )
 
         math.onDown(0, 500f, 1000f, 0L)
@@ -40,7 +41,8 @@ class ShieldSensitivityMathTest {
             smooth = 0,
             oneEuro = false,
             edgeReanchor = false,
-            headshotCurve = true
+            headshotCurve = true,
+            aimSafe = false
         )
 
         math.onDown(0, 500f, 1200f, 100L)
@@ -61,7 +63,8 @@ class ShieldSensitivityMathTest {
             flickBoost = 1.0f,
             oneEuro = false,
             edgeReanchor = true,
-            headshotCurve = false
+            headshotCurve = false,
+            aimSafe = false
         )
 
         math.onDown(0, 1000f, 1000f, 0L)
@@ -90,5 +93,49 @@ class ShieldSensitivityMathTest {
         val jittered = math.onMove(0, 502f, 1000f, 16L, 1080f, 2400f, cfg)
         // Without filtering: 500 + 2 * 2 = 504. With One-Euro filter, displacement is dampened < 504.
         assertTrue(jittered.outX > 500f && jittered.outX < 504f)
+    }
+
+    @Test
+    fun aimSafeZeroMotionProducesZeroLift() {
+        val math = ShieldSensitivityMath()
+        val cfg = ShieldConfig(
+            sensX = 2.0f,
+            sensY = 4.0f,
+            oneEuro = false,
+            edgeReanchor = false,
+            headshotCurve = false,
+            aimSafe = true,
+            aimSafeLevel = 35
+        )
+
+        math.onDown(0, 540f, 1200f, 0L)
+        val pt = math.onMove(0, 540f, 1200f, 16L, 1080f, 2400f, cfg)
+        assertEquals(540f, pt.outX, 0.001f)
+        assertEquals(1200f, pt.outY, 0.001f)
+    }
+
+    @Test
+    fun aimSafeUpwardBoostAndMicroLiftOnMotion() {
+        val math = ShieldSensitivityMath()
+        val cfg = ShieldConfig(
+            sensX = 2.0f,
+            sensY = 4.0f,
+            oneEuro = false,
+            edgeReanchor = false,
+            headshotCurve = false,
+            aimSafe = true,
+            aimSafeLevel = 20
+        )
+
+        math.onDown(0, 500f, 1000f, 0L)
+        // Pure horizontal tracking 10px right -> subtle upward micro-lift (< 1000f)
+        val ptHoriz = math.onMove(0, 510f, 1000f, 16L, 1080f, 2400f, cfg)
+        assertEquals(520f, ptHoriz.outX, 0.01f)
+        assertTrue(ptHoriz.outY < 1000f)
+
+        // Real upward drag 10px up -> boosted higher than plain 4.0x (10 * 4 = 40px)
+        val yBeforeUp = ptHoriz.outY
+        val ptUp = math.onMove(0, 510f, 990f, 32L, 1080f, 2400f, cfg)
+        assertTrue((yBeforeUp - ptUp.outY) > 40f)
     }
 }

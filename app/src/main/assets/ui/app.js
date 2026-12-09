@@ -19,6 +19,8 @@
       oneEuro: true,
       edgeReanchor: true,
       headshotCurve: true,
+      aimSafe: true,
+      aimSafeLevel: 22,
       icon: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>'
     },
     {
@@ -32,6 +34,8 @@
       oneEuro: true,
       edgeReanchor: true,
       headshotCurve: true,
+      aimSafe: true,
+      aimSafeLevel: 18,
       icon: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'
     },
     {
@@ -45,6 +49,8 @@
       oneEuro: true,
       edgeReanchor: true,
       headshotCurve: true,
+      aimSafe: true,
+      aimSafeLevel: 12,
       icon: '<path d="M3 12h4l3-7 4 14 3-7h4"/>'
     },
     {
@@ -58,6 +64,8 @@
       oneEuro: true,
       edgeReanchor: false,
       headshotCurve: false,
+      aimSafe: false,
+      aimSafeLevel: 8,
       icon: '<path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="5"/>'
     }
   ];
@@ -72,6 +80,8 @@
     oneEuro: true,
     edgeReanchor: true,
     headshotCurve: true,
+    aimSafe: true,
+    aimSafeLevel: 22,
     autoDetectFF: true,
     perfMode: true,
     touchBoost: true,
@@ -263,7 +273,7 @@
     var peakY = state.sensY * (state.headshotCurve ? state.flickBoost : 1.0);
     document.getElementById('heroValX').textContent = state.sensX.toFixed(1) + 'x';
     document.getElementById('heroValYPeak').textContent = peakY.toFixed(1) + 'x';
-    document.getElementById('heroValFilter').textContent = state.oneEuro ? (state.smooth + '%') : 'OFF';
+    document.getElementById('heroValAimSafe').textContent = (state.aimSafe && state.aimSafeLevel > 0) ? ('+' + state.aimSafeLevel + '%') : 'OFF';
     var activeWeapon = WEAPONS.find(function (w) { return w.id === state.preset; }) || WEAPONS[0];
     document.getElementById('topPresetSummary').textContent = activeWeapon.name.split(' ')[0] + ' · Precision v2';
     document.getElementById('ffActiveBadge').textContent = activeWeapon.cat;
@@ -273,8 +283,9 @@
   var FADER_DEFS = [
     { key: 'sensX',      title: 'Trục X (Độ đầm ngang)',     sub: 'Ổn định tâm khi lia ngang',     min: 0.5, max: 20.0, step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
     { key: 'sensY',      title: 'Trục Y (Kéo tâm lên đầu)', sub: 'Độ nhạy dọc chuyên dụng',       min: 0.5, max: 35.0, step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
-    { key: 'flickBoost', title: 'Gia tốc Flick 2 giai đoạn',  sub: 'Lực bật thêm khi vẩy tay nhanh', min: 1.0, max: 4.0,  step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
-    { key: 'smooth',     title: 'Khử rung One-Euro',         sub: 'Giảm nhiễu khi nhích chậm',     min: 0,   max: 100,  step: 5,   fmt: function (v) { return v + '%'; } }
+    { key: 'flickBoost',   title: 'Gia tốc Flick 2 giai đoạn',  sub: 'Lực bật thêm khi vẩy tay nhanh', min: 1.0, max: 4.0,  step: 0.1, fmt: function (v) { return v.toFixed(1) + 'x'; } },
+    { key: 'aimSafeLevel', title: 'Trợ lực Aim Safe (Kéo lên)',  sub: 'Nâng nhẹ lực kéo lên khi đang vuốt', min: 0, max: 35, step: 1, fmt: function (v) { return '+' + v + '%'; } },
+    { key: 'smooth',       title: 'Khử rung One-Euro',         sub: 'Giảm nhiễu khi nhích chậm',     min: 0,   max: 100,  step: 5,   fmt: function (v) { return v + '%'; } }
   ];
 
   var faderRegistry = {};
@@ -361,6 +372,7 @@
 
   /* ==================== Spatial Toggle Switches ==================== */
   var ENGINE_SWITCHES = [
+    { key: 'aimSafe',       title: 'Aim Safe (Trợ lực lên nhẹ)',  sub: 'Tăng nhẹ lực kéo lên theo chuyển động thật của tay' },
     { key: 'oneEuro',       title: 'One-Euro Adaptive Filter',    sub: 'Khử rung tay khi ngắm chậm, 0ms trễ khi flick' },
     { key: 'edgeReanchor',  title: 'Edge Re-Anchor Thông Minh',   sub: 'Tự reset neo ảo khi chạm biên, không kẹt góc quay' },
     { key: 'headshotCurve', title: 'Dual-Stage Headshot Curve',   sub: 'Nhạy mượt 2 giai đoạn cho kéo tâm Free Fire' }
@@ -430,6 +442,8 @@
     state.oneEuro = w.oneEuro;
     state.edgeReanchor = w.edgeReanchor;
     state.headshotCurve = w.headshotCurve;
+    state.aimSafe = w.aimSafe;
+    state.aimSafeLevel = w.aimSafeLevel;
     syncAllControls();
     persistAndSync();
     pushToast('Đã áp dụng preset: ' + w.name);
@@ -590,8 +604,17 @@
     var ss = t * t * (3 - 2 * t);
     var boost = state.headshotCurve ? (1 + (state.flickBoost - 1) * ss) : 1;
 
+    var effDy = dy;
+    var moveMag = Math.hypot(dx, dy);
+    if (state.aimSafe && state.aimSafeLevel > 0 && moveMag > 0.05) {
+      var ratio = Math.max(0, Math.min(35, state.aimSafeLevel)) / 100;
+      if (dy < 0) effDy = dy * (1 + ratio * 1.15);
+      else if (dy > 0) effDy = dy * (1 - ratio * 0.25);
+      effDy -= moveMag * (ratio * 0.35);
+    }
+
     dragSession.ox += dx * state.sensX * boost;
-    dragSession.oy += dy * state.sensY * boost;
+    dragSession.oy += effDy * state.sensY * boost;
 
     var w = canvas.clientWidth || 320, h = 220, pad = 10, jumped = false;
     if (state.edgeReanchor) {

@@ -12,6 +12,8 @@ data class ShieldConfig(
     val oneEuro: Boolean = true,
     val edgeReanchor: Boolean = true,
     val headshotCurve: Boolean = true,
+    val aimSafe: Boolean = true,
+    val aimSafeLevel: Int = 22,
     val autoDetectFF: Boolean = true,
     val perfMode: Boolean = true,
     val touchBoost: Boolean = true,
@@ -28,6 +30,8 @@ data class ShieldConfig(
         put("oneEuro", oneEuro)
         put("edgeReanchor", edgeReanchor)
         put("headshotCurve", headshotCurve)
+        put("aimSafe", aimSafe)
+        put("aimSafeLevel", aimSafeLevel)
         put("autoDetectFF", autoDetectFF)
         put("perfMode", perfMode)
         put("touchBoost", touchBoost)
@@ -50,6 +54,8 @@ data class ShieldConfig(
                     oneEuro = obj.optBoolean("oneEuro", true),
                     edgeReanchor = obj.optBoolean("edgeReanchor", true),
                     headshotCurve = obj.optBoolean("headshotCurve", true),
+                    aimSafe = obj.optBoolean("aimSafe", true),
+                    aimSafeLevel = obj.optInt("aimSafeLevel", 22).coerceIn(0, 35),
                     autoDetectFF = obj.optBoolean("autoDetectFF", true),
                     perfMode = obj.optBoolean("perfMode", true),
                     touchBoost = obj.optBoolean("touchBoost", true),
