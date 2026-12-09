@@ -1,0 +1,3 @@
+-keep class com.shieldxyz.touch.** { *; }
+-keep class rikka.shizuku.** { *; }
+-keep class org.lsposed.hiddenapibypass.** { *; }

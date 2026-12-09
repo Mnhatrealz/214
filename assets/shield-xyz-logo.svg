@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="40" y1="30" x2="472" y2="482" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C1024"/>
+      <stop offset="50%" stop-color="#131836"/>
+      <stop offset="100%" stop-color="#090C1A"/>
+    </linearGradient>
+    <linearGradient id="shieldGlass" x1="120" y1="70" x2="390" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B6CFF" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#3D8BFF" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#1FB89A" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="shieldRim" x1="140" y1="80" x2="380" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#A5B4FC" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#6EE7B7" stop-opacity="0.75"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#7EE8C0" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#3D8BFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="240" r="210" fill="url(#coreGlow)"/>
+  <!-- Outer liquid shield -->
+  <path d="M256 68L406 122V238C406 338 340 412 256 446C172 412 106 338 106 238V122L256 68Z"
+        fill="url(#shieldGlass)" fill-opacity="0.22" stroke="url(#shieldRim)" stroke-width="10" stroke-linejoin="round"/>
+  <!-- Inner frosted facet -->
+  <path d="M256 96L378 140V236C378 318 324 380 256 410C188 380 134 318 134 236V140L256 96Z"
+        fill="url(#shieldGlass)" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="3"/>
+  <!-- XYZ Crosshair + Trajectory Core -->
+  <circle cx="256" cy="246" r="64" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="6" stroke-dasharray="18 12"/>
+  <path d="M256 154V198M256 294V338M164 246H208M304 246H348" stroke="#7EE8C0" stroke-width="8" stroke-linecap="round"/>
+  <!-- Sensitivity Curve Spike (Headshot Drag Vector) -->
+  <path d="M196 312C220 296 238 264 256 246C274 228 296 184 320 164" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="256" cy="246" r="14" fill="#7EE8C0"/>
+  <circle cx="320" cy="164" r="10" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,50 @@
+name: Build Shield XYZ APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK & CMake
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Run Unit Tests
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Build Debug & Release APKs
+        run: gradle assembleDebug assembleRelease --stacktrace
+
+      - name: Upload ShieldXYZ Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShieldXYZ-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload ShieldXYZ Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShieldXYZ-release-apk
+          path: app/build/outputs/apk/release/*.apk
