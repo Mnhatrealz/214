@@ -14,6 +14,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify project integrity
+        run: python3 scripts/check_and_fix.py --check
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -26,6 +29,9 @@ jobs:
           set -e
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "Using ANDROID_HOME=$SDK_DIR"
+          if [ ! -w "$SDK_DIR" ] && command -v sudo >/dev/null 2>&1; then
+            sudo chown -R "$(id -u):$(id -g)" "$SDK_DIR" || true
+          fi
           SDKMANAGER=$(command -v sdkmanager || find "$SDK_DIR" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager not found, downloading commandlinetools..."
@@ -37,13 +43,8 @@ jobs:
             SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
             chmod +x "$SDKMANAGER"
           fi
-          SUDO=""
-          if [ ! -w "$SDK_DIR" ] && command -v sudo >/dev/null 2>&1; then
-            SUDO="sudo"
-          fi
-          yes | $SUDO "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
-          $SUDO "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
-          $SUDO chmod -R a+rX "$SDK_DIR" 2>/dev/null || true
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 

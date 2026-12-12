@@ -164,7 +164,7 @@ class MainActivity : ComponentActivity() {
         val status = JSONObject().apply {
             put("shizukuGranted", isShizukuGranted())
             put("serviceBound", engineService != null)
-            put("active", try { engineService?.isRunning == true } catch (_: Throwable) { false })
+            put("active", try { engineService?.isRunning() == true } catch (_: Throwable) { false })
             put("ffInstalled", installedFreeFirePackage() != null)
         }.toString()
 

@@ -70,12 +70,12 @@ class TouchEngineService : ITouchEngineService.Stub() {
             val asInterface = stubClass.getDeclaredMethod("asInterface", IBinder::class.java)
             val mgr = asInterface.invoke(null, inputBinder) ?: return
             iInputManager = mgr
-            injectMethod = mgr.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int.TYPE)
+            injectMethod = mgr.javaClass.getMethod("injectInputEvent", InputEvent::class.java, java.lang.Integer.TYPE)
 
             val dmgClass = Class.forName("android.hardware.display.DisplayManagerGlobal")
             val getInstance = dmgClass.getDeclaredMethod("getInstance")
             displayManagerGlobal = getInstance.invoke(null)
-            getDisplayInfoMethod = dmgClass.getMethod("getDisplayInfo", Int.TYPE)
+            getDisplayInfoMethod = dmgClass.getMethod("getDisplayInfo", java.lang.Integer.TYPE)
         } catch (t: Throwable) {
             Log.e(TAG, "Failed initializing hidden input/display managers", t)
         }

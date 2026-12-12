@@ -278,7 +278,7 @@ Java_com_shieldxyz_touch_service_TouchEngineService_nativeStartGrabbing(
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_shieldxyz_touch_service_TouchEngineService_nativeStopGrabbing(
-    JNIEnv* env,
+    JNIEnv* /*env*/,
     jobject /*thiz*/
 ) {
     gRunning = false;
