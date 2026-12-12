@@ -1,7 +1,8 @@
 <resources>
-    <style name="Theme.ShieldXYZ" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#07080D</item>
-        <item name="android:statusBarColor">#07080D</item>
-        <item name="android:navigationBarColor">#07080D</item>
+    <style name="Theme.ShieldXYZ" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F6F8FC</item>
+        <item name="android:statusBarColor">#F6F8FC</item>
+        <item name="android:navigationBarColor">#F6F8FC</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

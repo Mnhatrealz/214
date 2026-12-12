@@ -79,8 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, true)
-        window.statusBarColor = Color.parseColor("#07080D")
-        window.navigationBarColor = Color.parseColor("#07080D")
+        applySystemBarsTheme(light = true)
 
         val prefs = getSharedPreferences(PREF_NAME, MODE_PRIVATE)
         currentConfig = ShieldConfig.fromJson(prefs.getString(KEY_CONFIG, null))
@@ -91,7 +90,7 @@ class MainActivity : ComponentActivity() {
         )
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#07080D"))
+            setBackgroundColor(Color.parseColor("#F6F8FC"))
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -176,7 +175,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun applySystemBarsTheme(light: Boolean) {
+        val barColor = Color.parseColor(if (light) "#F6F8FC" else "#060913")
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
+    }
+
     inner class ShieldJsBridge {
+
+        @JavascriptInterface
+        fun setSystemBarsLight(light: Boolean) {
+            runOnUiThread {
+                applySystemBarsTheme(light)
+                if (::webView.isInitialized) {
+                    webView.setBackgroundColor(Color.parseColor(if (light) "#F6F8FC" else "#060913"))
+                }
+            }
+        }
 
         @JavascriptInterface
         fun getConfigJson(): String = currentConfig.toJson()

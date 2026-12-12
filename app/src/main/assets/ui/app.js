@@ -81,9 +81,22 @@
   }
 
   /* ==================== Theme ==================== */
+  function applyTheme(theme) {
+    var mode = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', mode);
+    try { localStorage.setItem('shield_xyz_theme', mode); } catch (_) {}
+    if (bridge && typeof bridge.setSystemBarsLight === 'function') {
+      bridge.setSystemBarsLight(mode === 'light');
+    }
+  }
+  try {
+    applyTheme(localStorage.getItem('shield_xyz_theme') || 'light');
+  } catch (_) {
+    applyTheme('light');
+  }
   document.getElementById('themeSwitchBtn').addEventListener('click', function () {
-    var root = document.documentElement;
-    root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    var cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
   });
 
   /* ==================== 3-Tab Navigation ==================== */
