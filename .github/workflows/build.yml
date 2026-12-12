@@ -29,15 +29,21 @@ jobs:
           SDKMANAGER=$(command -v sdkmanager || find "$SDK_DIR" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager not found, downloading commandlinetools..."
-            mkdir -p "$SDK_DIR/cmdline-tools"
+            mkdir -p "$HOME/android-sdk/cmdline-tools"
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
             unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools_extract
-            mv /tmp/cmdtools_extract/cmdline-tools "$SDK_DIR/cmdline-tools/latest"
+            mv /tmp/cmdtools_extract/cmdline-tools "$HOME/android-sdk/cmdline-tools/latest"
+            SDK_DIR="$HOME/android-sdk"
             SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+            chmod +x "$SDKMANAGER"
           fi
-          chmod +x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
-          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
+          SUDO=""
+          if [ ! -w "$SDK_DIR" ] && command -v sudo >/dev/null 2>&1; then
+            SUDO="sudo"
+          fi
+          yes | $SUDO "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
+          $SUDO "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
+          $SUDO chmod -R a+rX "$SDK_DIR" 2>/dev/null || true
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 
